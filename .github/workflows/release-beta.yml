@@ -2,21 +2,19 @@ name: Release NutUI v4 Beta
 
 on:
   push:
-    branches: [v4]
-  workflow_dispatch:
+    branches: [test/release-workflows]
 
 jobs:
   beta:
     if: >-
-      github.repository == 'jd-opensource/nutui' &&
+      github.repository == 'kongxiang01/nutui' &&
       (github.event_name == 'workflow_dispatch' ||
        (contains(github.event.head_commit.message, '-beta') &&
         (startsWith(github.event.head_commit.message, 'release:') ||
          startsWith(github.event.head_commit.message, 'chore: release') ||
          startsWith(github.event.head_commit.message, 'chore(release):'))))
     permissions:
-      contents: write
-      id-token: write
+      contents: read
     uses: ./.github/workflows/release.yml
     with:
       beta-only: true

@@ -2,8 +2,7 @@ name: Release NutUI v4
 
 on:
   push:
-    tags: ['v4.*']
-  workflow_dispatch:
+    branches: [test/release-workflows]
   workflow_call:
     inputs:
       beta-only:
@@ -12,11 +11,12 @@ on:
 
 jobs:
   publish:
-    if: github.repository == 'jd-opensource/nutui'
+    if: >-
+      github.repository == 'kongxiang01/nutui' &&
+      (inputs.beta-only || !contains(github.event.head_commit.message, '-beta'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     env:
       npm_config_registry: https://registry.npmjs.org/
     outputs:
@@ -77,19 +77,17 @@ jobs:
               name=$(node -p "require('./package.json').name")
               version=$(node -p "require('./package.json').version")
               [[ "v$version" == "$TAG" ]]
-              status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "https://registry.npmjs.org/$name/$version")
-              case "$status" in
-                200) echo "$name@$version already published" ;;
-                404) npm publish --tag "$CHANNEL" --access public --provenance ;;
-                *) echo "::error::npm registry returned HTTP $status for $name@$version"; exit 1 ;;
-              esac
+              test -s "$(node -p "require('./package.json').main")"
+              echo "Preview $name@$version ($CHANNEL)"
+              npm pack --dry-run --json > "$RUNNER_TEMP/pack-${PWD##*/}.json"
+              node -e 'const p = require(process.argv[1])[0]; console.log(p.filename, p.entryCount, "files")' "$RUNNER_TEMP/pack-${PWD##*/}.json"
             )
           done
 
   release:
     needs: publish
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/release-tag.yml
     with:
       tag: ${{ needs.publish.outputs.tag }}
